@@ -8,7 +8,7 @@
 
 #include "ConfigLoader.h"
 
-#ifdef __linux__
+#if defined(__linux__) || defined(__QNX__)
 #include <csignal>
 #endif
 
@@ -28,7 +28,7 @@ using namespace std::chrono;
 namespace KINETO_NAMESPACE {
 
 constexpr char kConfigFileEnvVar[] = "KINETO_CONFIG";
-#ifdef __linux__
+#if defined(__linux__) || defined(__QNX__)
 constexpr char kConfigFile[] = "/etc/libkineto.conf";
 constexpr char kOnDemandConfigFile[] = "/tmp/libkineto.conf";
 #else
@@ -38,7 +38,7 @@ constexpr char kOnDemandConfigFile[] = "libkineto.conf";
 
 constexpr std::chrono::seconds kConfigUpdateIntervalSecs(300);
 
-#ifdef __linux__
+#if defined(__linux__) || defined(__QNX__)
 static struct sigaction originalUsr2Handler = {};
 #endif
 
@@ -47,7 +47,7 @@ static struct sigaction originalUsr2Handler = {};
 // If none is found, default to base config.
 // Try to not affect existing handlers
 static bool hasOriginalSignalHandler() {
-#ifdef __linux__
+#if defined(__linux__) || defined(__QNX__)
   return originalUsr2Handler.sa_handler != nullptr ||
       originalUsr2Handler.sa_sigaction != nullptr;
 #else
@@ -56,7 +56,7 @@ static bool hasOriginalSignalHandler() {
 }
 
 static void handle_signal([[maybe_unused]] int signal) {
-#ifdef __linux__
+#if defined(__linux__) || defined(__QNX__)
   if (signal == SIGUSR2) {
     ConfigLoader::instance().handleOnDemandSignal();
     if (hasOriginalSignalHandler()) {
@@ -71,7 +71,7 @@ static void handle_signal([[maybe_unused]] int signal) {
 }
 
 static void setupSignalHandler([[maybe_unused]] bool enableSigUsr2) {
-#ifdef __linux__
+#if defined(__linux__) || defined(__QNX__)
   if (enableSigUsr2) {
     struct sigaction act = {};
     act.sa_handler = &handle_signal;

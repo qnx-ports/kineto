@@ -10,9 +10,9 @@
 
 #ifndef _WIN32
 #include <pthread.h>
-#ifndef _AIX
+#if !defined(_AIX) && !defined(__QNX__)
 #include <sys/syscall.h>
-#endif // _AIX
+#endif // _AIX && __QNX__
 #include <unistd.h>
 #else // _WIN32
 #include <codecvt>
@@ -30,9 +30,16 @@
 #include <sys/prctl.h>
 #endif
 
-#ifdef _AIX
+#if defined(_AIX) || defined(__QNX__)
 #include <pthread.h>
-#endif // _AIX
+#endif // _AIX || __QNX__
+
+#ifdef __QNX__
+#include <process.h>
+#include <devctl.h>
+#include <sys/procfs.h>
+#include <libgen.h>
+#endif // __QNX__
 
 #include <fcntl.h>
 #include <fmt/format.h>
@@ -91,6 +98,8 @@ int32_t systemThreadId(bool cache) {
     syscall(SYS_thr_self, &sysTid);
 #elif defined _AIX
     sysTid = pthread_self();
+#elif defined(__QNX__)
+    sysTid = gettid();
 #else
     sysTid = static_cast<int32_t>(syscall(SYS_gettid));
 #endif
@@ -207,7 +216,7 @@ std::string getThreadName() {
 // Extract process name from /proc/pid/cmdline. This does not have
 // the 16 character limit that /proc/pid/status and /prod/pid/comm has.
 std::string processName([[maybe_unused]] int32_t pid) {
-#ifdef __linux__
+#if defined(__linux__) || defined(__QNX__)
   FILE* cmdfile = fopen(fmt::format("/proc/{}/cmdline", pid).c_str(), "r");
   if (cmdfile != nullptr) {
     char* command = nullptr;
@@ -259,6 +268,22 @@ static std::pair<int32_t, std::string> parentPidAndCommand(
 
   free(command);
   return ret;
+#elif defined(__QNX__)
+  char path[128];
+  snprintf(path, sizeof(path), "/proc/%d/ctl", pid);
+
+  int fd = open(path, O_RDONLY);
+  if (fd == -1) {
+    return std::make_pair(0, "");
+  }
+
+  procfs_info info;
+  if (devctl(fd, DCMD_PROC_INFO, &info, sizeof(info), nullptr) != EOK) {
+    close(fd);
+    return std::make_pair(0, "");
+  }
+  close(fd);
+  return std::make_pair(info.parent, processName(pid));
 #else
   return std::make_pair(0, "");
 #endif

@@ -50,7 +50,7 @@ constexpr std::string_view kP2pDst = "Dst Rank";
 constexpr std::string_view kSeqNum = "Seq";
 constexpr std::string_view kCommsId = "Comms Id";
 
-#ifdef __linux__
+#if defined(__linux__) || defined(__QNX__)
 constexpr std::string_view kDefaultLogFileFmt =
     "/tmp/libkineto_activities_{}.json";
 #else

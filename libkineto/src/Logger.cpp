@@ -61,7 +61,7 @@ Logger::Logger(int severity, int line, const char* filePath, int errnum)
 }
 
 Logger::~Logger() {
-#ifdef __linux__
+#if defined(__linux__) || defined(__QNX__)
   if (errnum_ != 0) {
     thread_local char buf[1024];
     buf_ << " : " << strerror_r(errnum_, buf, sizeof(buf));
